@@ -310,6 +310,27 @@ git commit -m "Tu mensaje"
 git push
 ```
 
+### Mantenimiento de dependencias
+
+Las dependencias se actualizan con [Renovate](https://docs.renovatebot.com/) (`renovate.json`) y cada PR pasa por el workflow `CI` (`.github/workflows/ci.yml`): `pnpm install --frozen-lockfile`, `pnpm audit --audit-level=high` y `pnpm build`. Este workflow no lee secretos.
+
+Política:
+
+- **Espera de 3 días** antes de proponer una versión nueva, como defensa ante paquetes publicados con malware y retirados después.
+- **Parches de seguridad** sin esa espera y en cualquier momento, con la etiqueta `security`.
+- **Automerge** de `patch`, `minor`, `pin` y `digest`, y del mantenimiento semanal del lockfile, solo si `CI` pasa.
+- **Revisión manual** de las versiones `major` y de los `minor` en paquetes `0.x`.
+- Las GitHub Actions y las imágenes Docker quedan fijadas por hash (digest) y Renovate actualiza ese hash.
+- Los PRs salen los lunes antes de las 7:00 (Europe/Madrid). El issue **Dependency Dashboard** lista lo que está pendiente.
+
+Configuración única en GitHub (hay que hacerla a mano):
+
+1. Instalar la app [Renovate](https://github.com/apps/renovate) solo en este repo y mergear el PR de onboarding que abre (o descartarlo, porque `renovate.json` ya existe).
+2. **Settings → Branches → Add rule** para `main`: *Require a pull request before merging* y *Require status checks to pass*, con el check **Build and audit** como obligatorio.
+3. **Settings → General → Pull Requests**: activar *Allow auto-merge*.
+
+Si `CI` falla por una vulnerabilidad nueva en una dependencia transitiva y todavía no hay versión corregida del paquete que la trae, se puede forzar con `pnpm.overrides` en `package.json`. Usá un rango dentro de la misma versión mayor (`^x.y.z`), limitado a ese paquete padre (`padre>dependencia`), y quitalo cuando el padre publique la versión corregida.
+
 ### Backup del VPS
 Recomendado: cron + restic a S3/B2 cada noche. El código está en GitHub, pero los uploads via Decap CMS también commitean al repo, así que con backups del VPS estás cubierto.
 
