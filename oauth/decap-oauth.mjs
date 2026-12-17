@@ -713,7 +713,7 @@ async function handleContact(request, response, requestId) {
     if (!verifyData?.success) {
       logEvent("contact_captcha_rejected", {
         requestId,
-        errors: sanitizeLogValue(JSON.stringify(verifyData["error-codes"] ?? [])),
+        errors: sanitizeLogValue(JSON.stringify(verifyData?.["error-codes"] ?? [])),
       });
       return respond(response, 403, JSON.stringify({ error: "captcha_rejected" }), "application/json");
     }

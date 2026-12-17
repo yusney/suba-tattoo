@@ -169,6 +169,19 @@ test("a Turnstile response whose body stalls fails with 502, not as a rejected c
   }
 });
 
+test("a Turnstile server error answers 502 and logs its HTTP status", async () => {
+  const sidecar = await startSidecar({ FAKE_TURNSTILE: "503" });
+  try {
+    const res = await postContact(sidecar.base);
+    assert.equal(res.status, 502);
+    assert.deepEqual(await res.json(), { error: "captcha_verify_failed" });
+    assert.equal(findEvent(sidecar, "contact_captcha_verify_http_error")?.status, 503);
+    assert.equal(findEvent(sidecar, "oauth_unexpected_internal_error"), undefined);
+  } finally {
+    sidecar.stop();
+  }
+});
+
 // --- Resend error logging --------------------------------------------------
 
 test("a Resend rejection logs its status and error name, never the response body", async () => {

@@ -4,6 +4,7 @@
 //                 resend, github); only an AbortSignal can end those calls
 //   FAKE_HANG_BODY  comma-separated upstreams that answer 200 headers but
 //                   never finish the body; only an AbortSignal ends them
+//   FAKE_TURNSTILE  "503" makes siteverify answer a server error
 //   FAKE_RESEND   "422" makes Resend reject the email with a body that
 //                 contains personal data
 
@@ -47,7 +48,10 @@ globalThis.fetch = async (input, init = {}) => {
   if (!upstream) throw new Error(`Unexpected upstream call in test: ${url}`);
   if (hanging.has(upstream)) return hang(init.signal);
   if (hangingBody.has(upstream)) return stalledBody(init.signal);
-  if (upstream === "turnstile") return json(200, { success: true, hostname: "localhost" });
+  if (upstream === "turnstile") {
+    if (process.env.FAKE_TURNSTILE === "503") return json(503, { error: "unavailable" });
+    return json(200, { success: true, hostname: "localhost" });
+  }
   if (upstream === "resend") {
     if (process.env.FAKE_RESEND === "422") {
       return json(422, {
