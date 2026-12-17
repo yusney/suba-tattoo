@@ -56,49 +56,49 @@ const gdprStrings = {
       <form data-booking-form data-strings={JSON.stringify(statusStrings)} data-errors={JSON.stringify(errorStrings)} data-gdpr={JSON.stringify(gdprStrings)} novalidate class="space-y-12">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-10">
           <div class="group">
-            <label for="nombre" class="font-label-sm text-[10px] uppercase text-on-surface-variant group-focus-within:text-primary transition-colors block mb-2">{t("reserva.form.label_name")}</label>
+            <label for="nombre" class="font-label-sm text-[11px] uppercase text-on-surface-variant group-focus-within:text-primary transition-colors block mb-2">{t("reserva.form.label_name")}</label>
             <input id="nombre" name="nombre" type="text" autocomplete="name" required aria-describedby="nombre-error" placeholder={t("reserva.form.placeholder_name") as string} class="w-full bg-transparent border-0 border-b border-outline-variant py-3 font-body-md text-on-surface focus:outline-none focus:border-primary transition-colors touch-manipulation" />
-            <p id="nombre-error" data-field-error="nombre" class="hidden font-label-sm text-[10px] uppercase text-error mt-2" role="alert"></p>
+            <p id="nombre-error" data-field-error="nombre" class="hidden font-label-sm text-[11px] uppercase text-error mt-2" role="alert"></p>
           </div>
           <div class="group">
-            <label for="email" class="font-label-sm text-[10px] uppercase text-on-surface-variant group-focus-within:text-primary transition-colors block mb-2">{t("reserva.form.label_email")}</label>
+            <label for="email" class="font-label-sm text-[11px] uppercase text-on-surface-variant group-focus-within:text-primary transition-colors block mb-2">{t("reserva.form.label_email")}</label>
             <input id="email" name="email" type="email" autocomplete="email" inputmode="email" spellcheck="false" required aria-describedby="email-error" placeholder={t("reserva.form.placeholder_email") as string} class="w-full bg-transparent border-0 border-b border-outline-variant py-3 font-body-md text-on-surface focus:outline-none focus:border-primary transition-colors touch-manipulation" />
-            <p id="email-error" data-field-error="email" class="hidden font-label-sm text-[10px] uppercase text-error mt-2" role="alert"></p>
+            <p id="email-error" data-field-error="email" class="hidden font-label-sm text-[11px] uppercase text-error mt-2" role="alert"></p>
           </div>
           <div class="group">
-            <label for="telefono" class="font-label-sm text-[10px] uppercase text-on-surface-variant group-focus-within:text-primary transition-colors block mb-2">{t("reserva.form.label_phone")}</label>
+            <label for="telefono" class="font-label-sm text-[11px] uppercase text-on-surface-variant group-focus-within:text-primary transition-colors block mb-2">{t("reserva.form.label_phone")}</label>
             <input id="telefono" name="telefono" type="tel" autocomplete="tel" inputmode="tel" required aria-describedby="telefono-error" placeholder={t("reserva.form.placeholder_phone") as string} class="w-full bg-transparent border-0 border-b border-outline-variant py-3 font-body-md text-on-surface focus:outline-none focus:border-primary transition-colors touch-manipulation" />
-            <p id="telefono-error" data-field-error="telefono" class="hidden font-label-sm text-[10px] uppercase text-error mt-2" role="alert"></p>
+            <p id="telefono-error" data-field-error="telefono" class="hidden font-label-sm text-[11px] uppercase text-error mt-2" role="alert"></p>
           </div>
           <div class="group">
-            <label for="estilo" class="font-label-sm text-[10px] uppercase text-on-surface-variant group-focus-within:text-primary transition-colors block mb-2">{t("reserva.form.label_style")}</label>
+            <label for="estilo" class="font-label-sm text-[11px] uppercase text-on-surface-variant group-focus-within:text-primary transition-colors block mb-2">{t("reserva.form.label_style")}</label>
             <select id="estilo" name="estilo" autocomplete="off" aria-describedby="estilo-error" class="w-full bg-surface border-0 border-b border-outline-variant py-3 font-body-md text-on-surface focus:outline-none focus:border-primary transition-colors appearance-none touch-manipulation">
               {(Array.isArray(styleOptions) ? styleOptions : []).map((opt: string) => (
                 <option value={opt}>{opt}</option>
               ))}
             </select>
-            <p id="estilo-error" data-field-error="estilo" class="hidden font-label-sm text-[10px] uppercase text-error mt-2" role="alert"></p>
+            <p id="estilo-error" data-field-error="estilo" class="hidden font-label-sm text-[11px] uppercase text-error mt-2" role="alert"></p>
           </div>
           <div class="group">
-            <label for="zona" class="font-label-sm text-[10px] uppercase text-on-surface-variant group-focus-within:text-primary transition-colors block mb-2">{t("reserva.form.label_zone")}</label>
+            <label for="zona" class="font-label-sm text-[11px] uppercase text-on-surface-variant group-focus-within:text-primary transition-colors block mb-2">{t("reserva.form.label_zone")}</label>
             <input id="zona" name="zona" type="text" autocomplete="off" aria-describedby="zona-error" placeholder={t("reserva.form.placeholder_zone") as string} class="w-full bg-transparent border-0 border-b border-outline-variant py-3 font-body-md text-on-surface focus:outline-none focus:border-primary transition-colors touch-manipulation" />
-            <p id="zona-error" data-field-error="zona" class="hidden font-label-sm text-[10px] uppercase text-error mt-2" role="alert"></p>
+            <p id="zona-error" data-field-error="zona" class="hidden font-label-sm text-[11px] uppercase text-error mt-2" role="alert"></p>
           </div>
           <div class="group">
-            <label for="tamano" class="font-label-sm text-[10px] uppercase text-on-surface-variant group-focus-within:text-primary transition-colors block mb-2">{t("reserva.form.label_size")}</label>
+            <label for="tamano" class="font-label-sm text-[11px] uppercase text-on-surface-variant group-focus-within:text-primary transition-colors block mb-2">{t("reserva.form.label_size")}</label>
             <input id="tamano" name="tamano" type="text" autocomplete="off" aria-describedby="tamano-error" placeholder={t("reserva.form.placeholder_size") as string} class="w-full bg-transparent border-0 border-b border-outline-variant py-3 font-body-md text-on-surface focus:outline-none focus:border-primary transition-colors touch-manipulation" />
-            <p id="tamano-error" data-field-error="tamano" class="hidden font-label-sm text-[10px] uppercase text-error mt-2" role="alert"></p>
+            <p id="tamano-error" data-field-error="tamano" class="hidden font-label-sm text-[11px] uppercase text-error mt-2" role="alert"></p>
           </div>
           <div class="group md:col-span-2">
-            <label for="fecha" class="font-label-sm text-[10px] uppercase text-on-surface-variant group-focus-within:text-primary transition-colors block mb-2">{t("reserva.form.label_date")}</label>
+            <label for="fecha" class="font-label-sm text-[11px] uppercase text-on-surface-variant group-focus-within:text-primary transition-colors block mb-2">{t("reserva.form.label_date")}</label>
             <input id="fecha" name="fecha" type="date" autocomplete="off" aria-describedby="fecha-error" class="w-full bg-transparent border-0 border-b border-outline-variant py-3 font-body-md text-on-surface focus:outline-none focus:border-primary transition-colors touch-manipulation" />
-            <p id="fecha-error" data-field-error="fecha" class="hidden font-label-sm text-[10px] uppercase text-error mt-2" role="alert"></p>
+            <p id="fecha-error" data-field-error="fecha" class="hidden font-label-sm text-[11px] uppercase text-error mt-2" role="alert"></p>
           </div>
         </div>
         <div class="group">
-          <label for="descripcion" class="font-label-sm text-[10px] uppercase text-on-surface-variant group-focus-within:text-primary transition-colors block mb-2">{t("reserva.form.label_description")}</label>
+          <label for="descripcion" class="font-label-sm text-[11px] uppercase text-on-surface-variant group-focus-within:text-primary transition-colors block mb-2">{t("reserva.form.label_description")}</label>
           <textarea id="descripcion" name="descripcion" rows="4" autocomplete="off" aria-describedby="descripcion-error" placeholder={t("reserva.form.placeholder_description") as string} class="w-full bg-transparent border-0 border-b border-outline-variant py-3 font-body-md text-on-surface resize-none focus:outline-none focus:border-primary transition-colors touch-manipulation"></textarea>
-          <p id="descripcion-error" data-field-error="descripcion" class="hidden font-label-sm text-[10px] uppercase text-error mt-2" role="alert"></p>
+          <p id="descripcion-error" data-field-error="descripcion" class="hidden font-label-sm text-[11px] uppercase text-error mt-2" role="alert"></p>
         </div>
         <!-- Honeypot: hidden off-screen field that bots auto-fill and humans never see. -->
         <input type="text" name="sitio_web" id="sitio_web-honey" tabindex="-1" autocomplete="off" aria-hidden="true" class="absolute -left-[9999px] top-0 h-px w-px opacity-0 pointer-events-none" />
@@ -142,14 +142,14 @@ const gdprStrings = {
               .replace("{privacy_link}", `<a href="${privacyLink}" class="text-primary underline-offset-4 hover:underline">${gdprStrings.privacy_link_text}</a>`)} />
           </span>
         </label>
-        <p id="privacy-error-booking" data-privacy-error class="hidden font-label-sm text-[10px] uppercase text-error mt-1" role="alert"></p>
+        <p id="privacy-error-booking" data-privacy-error class="hidden font-label-sm text-[11px] uppercase text-error mt-1" role="alert"></p>
 
         <div class="flex flex-col items-center gap-4 pt-8">
           <button data-booking-submit class="bg-primary text-on-primary w-full md:w-auto px-16 py-5 font-headline-md text-2xl uppercase tracking-tighter flex items-center justify-center gap-4 hover:bg-primary-fixed hover:text-surface transition-[background-color,color] duration-300 touch-manipulation disabled:cursor-not-allowed disabled:opacity-50" type="submit">
             <span data-submit-label>{t("reserva.form.submit")}</span>
             <span class="material-symbols-outlined text-4xl" aria-hidden="true">arrow_right_alt</span>
           </button>
-          <p class="font-label-sm text-[10px] uppercase opacity-40 text-center">{t("reserva.form.legal")}</p>
+          <p class="font-label-sm text-[11px] uppercase opacity-70 text-center">{t("reserva.form.legal")}</p>
         </div>
       </form>
     </div>

@@ -30,11 +30,11 @@ const ordered = [...steps].sort((a, b) => a.step_number - b.step_number);
     </div>
     <div class="grid grid-cols-1 md:grid-cols-4 gap-gutter">
       {ordered.map((step) => (
-        <div class="relative border border-outline-variant p-8 h-[320px] flex flex-col justify-end group hover:border-primary transition-[border-color,opacity] overflow-hidden">
+        <div class="relative border border-outline-variant p-8 min-h-[320px] flex flex-col justify-end group hover:border-primary transition-[border-color,opacity] overflow-hidden">
           <div class="absolute -top-4 -right-4 font-display-lg text-[120px] opacity-5 text-on-surface pointer-events-none transition-opacity group-hover:opacity-10">
             {String(step.step_number).padStart(2, "0")}
           </div>
-          <h3 class="font-headline-md text-headline-md uppercase mb-4 relative z-10">{step.title}</h3>
+          <h3 class="font-headline-md text-xl uppercase mb-4 relative z-10 break-words">{step.title}</h3>
           <p class="font-body-md text-on-surface-variant relative z-10 text-justify leading-relaxed md:text-left">{step.description}</p>
         </div>
       ))}

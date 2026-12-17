@@ -34,9 +34,9 @@ const settings = await getSiteSettings(locale);
     <div class="absolute inset-0 bg-gradient-to-b from-transparent to-surface"></div>
   </div>
   <a id="about" class="absolute top-0" aria-hidden="true"></a>
-  <div class="relative z-10 max-w-md md:max-w-4xl">
+  <div class="relative z-10 max-w-md md:max-w-5xl">
     <span class="mb-6 block text-label-sm font-label-sm uppercase tracking-[0.3em] text-primary animate-hero-enter [animation-delay:0ms]">{t("hero.tagline")}</span>
-    <h1 class="mb-8 text-4xl font-display-lg uppercase leading-[1.05] tracking-tighter break-words text-balance [hyphens:auto] md:mb-10 md:text-display-lg md:leading-[1.05] animate-hero-enter [animation-delay:200ms]">{t("hero.title_line1")} <span class="text-stroke">{t("hero.title_line2")}</span></h1>
+    <h1 class="mb-8 text-4xl font-display-lg uppercase leading-[1.05] tracking-tighter break-words text-balance [hyphens:auto] md:mb-10 md:text-[clamp(2.25rem,4.6vw,4.25rem)] md:font-extrabold md:leading-[1.05] animate-hero-enter [animation-delay:200ms]">{t("hero.title_line1")} <span class="text-stroke">{t("hero.title_line2")}</span></h1>
     <p class="mb-10 max-w-md text-justify text-body-md font-body-md leading-relaxed text-on-surface-variant md:mb-14 md:max-w-2xl md:text-left md:text-body-lg animate-hero-enter [animation-delay:450ms]">{t("hero.subtitle")}</p>
     <div class="flex flex-col gap-4 sm:flex-row md:gap-6">
       <a class="border border-primary bg-primary px-8 py-4 text-center text-label-sm font-label-sm font-bold uppercase tracking-[0.2em] text-on-primary transition-[background-color,color] hover:bg-transparent hover:text-primary animate-hero-enter [animation-delay:650ms] touch-manipulation md:px-10 md:py-5" href="#contact">{t("hero.cta_primary")}</a>
@@ -44,6 +44,6 @@ const settings = await getSiteSettings(locale);
     </div>
   </div>
   <div class="absolute bottom-12 right-margin-desktop hidden lg:block" data-reveal>
-    <div class="flex flex-col items-end gap-2 text-label-sm font-label-sm uppercase tracking-widest text-on-surface-variant opacity-60"><span>{t("hero.scroll")}</span><span class="material-symbols-outlined animate-bounce text-primary" aria-hidden="true">arrow_downward</span></div>
+    <div class="flex flex-col items-end gap-2 text-label-sm font-label-sm uppercase tracking-widest text-on-surface-variant opacity-60"><span>{t("hero.scroll")}</span><span class="material-symbols-outlined animate-bounce [animation-iteration-count:3] text-primary" aria-hidden="true">arrow_downward</span></div>
   </div>
 </section>

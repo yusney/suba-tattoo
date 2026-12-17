@@ -48,8 +48,8 @@ const localeLabels: Record<Locale, { code: string; name: string }> = {
 
 <header class="fixed top-0 left-0 z-50 h-24 w-full border-b border-outline-variant bg-surface/90 backdrop-blur-sm">
   <div class="mx-auto flex h-24 w-full max-w-container-max items-center justify-between px-margin-mobile md:px-margin-desktop">
-    <a class="font-headline-md text-base font-bold tracking-tighter text-on-surface sm:text-headline-md" href={brandHref}>{settings.brand_name}</a>
-    <nav class="hidden items-center space-x-8 md:flex">
+    <a class="whitespace-nowrap font-headline-md text-base font-bold tracking-tighter text-on-surface sm:text-headline-md" href={brandHref}>{settings.brand_name}</a>
+    <nav class="hidden items-center space-x-8 xl:flex">
       <a class={linkClass(galleryActive)} href={galleryHref} data-spy="gallery">{t("nav.gallery")}</a>
       <a class={linkClass(processActive)} href={processHref} data-spy="process">{t("nav.process")}</a>
       <a class={linkClass(filosofiaActive)} href={filosofiaHref}>{t("nav.about")}</a>
@@ -62,7 +62,7 @@ const localeLabels: Record<Locale, { code: string; name: string }> = {
           aria-label={t("switcher.label")}
           aria-haspopup="true"
           aria-expanded="false"
-          class="flex h-12 items-center justify-center gap-2 border border-outline-variant px-4 font-label-sm text-label-sm uppercase tracking-wide text-on-surface-variant transition-colors hover:border-primary hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary touch-manipulation md:tracking-widest"
+          class="flex h-12 items-center justify-center gap-2 border border-outline-variant px-4 font-label-sm text-label-sm uppercase tracking-wide text-on-surface-variant transition-colors hover:border-primary hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary touch-manipulation xl:tracking-widest"
         >
           <span class="font-bold">{localeLabels[locale].code}</span>
           <span class="material-symbols-outlined text-base" aria-hidden="true">expand_more</span>
@@ -85,14 +85,14 @@ const localeLabels: Record<Locale, { code: string; name: string }> = {
           ))}
         </div>
       </div>
-      <a class="hidden h-12 items-center justify-center border border-transparent bg-primary px-5 font-label-sm text-label-sm uppercase tracking-wide md:tracking-widest text-on-primary transition-[background-color,color] hover:bg-on-background hover:text-surface md:inline-flex" href={ctaHref}>{t("nav.cta")}</a>
+      <a class="hidden h-12 items-center justify-center border border-transparent bg-primary px-5 font-label-sm text-label-sm uppercase tracking-wide xl:tracking-widest text-on-primary transition-[background-color,color] hover:bg-on-background hover:text-surface xl:inline-flex" href={ctaHref}>{t("nav.cta")}</a>
       <button
         type="button"
         data-mobile-menu-trigger
         aria-label={t("nav.open_menu")}
         aria-expanded="false"
         aria-controls="mobile-menu"
-        class="flex h-12 w-12 items-center justify-center border border-outline-variant text-on-surface-variant transition-colors hover:border-primary hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary touch-manipulation md:hidden"
+        class="flex h-12 w-12 items-center justify-center border border-outline-variant text-on-surface-variant transition-colors hover:border-primary hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary touch-manipulation xl:hidden"
       >
         <span class="material-symbols-outlined text-2xl" aria-hidden="true">menu</span>
       </button>
@@ -100,7 +100,7 @@ const localeLabels: Record<Locale, { code: string; name: string }> = {
   </div>
 </header>
 
-<div id="mobile-menu" class="fixed inset-0 z-[60] hidden md:hidden" aria-hidden="true">
+<div id="mobile-menu" class="fixed inset-0 z-[60] hidden xl:hidden" aria-hidden="true">
   <button
     type="button"
     data-mobile-menu-backdrop
@@ -184,7 +184,7 @@ const localeLabels: Record<Locale, { code: string; name: string }> = {
       }
     });
 
-    const desktopQuery = window.matchMedia("(min-width: 768px)");
+    const desktopQuery = window.matchMedia("(min-width: 1280px)");
     desktopQuery.addEventListener("change", (event) => {
       if (event.matches && mobileMenuTrigger.getAttribute("aria-expanded") === "true") {
         setMobileMenuState(false, false);
