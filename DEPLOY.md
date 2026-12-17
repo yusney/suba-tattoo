@@ -347,6 +347,31 @@ Si el editor publica justo después de guardar, Decap puede responder con un err
 
 Si `CI` falla por una vulnerabilidad nueva en una dependencia transitiva y todavía no hay versión corregida del paquete que la trae, se puede forzar con `pnpm.overrides` en `package.json`. Usá un rango dentro de la misma versión mayor (`^x.y.z`), limitado a ese paquete padre (`padre>dependencia`), y quitalo cuando el padre publique la versión corregida.
 
+### Content-Security-Policy
+
+La CSP está en modo **Report-Only**: no bloquea nada, pero el navegador avisa de cada violación a `/api/csp-report`. El sidecar las registra como eventos `csp_violation`, con estos campos:
+
+| Campo | Contenido |
+|---|---|
+| `directive` | La directiva violada, por ejemplo `script-src-elem` o `img-src`. |
+| `blocked` | El origen del recurso bloqueado (`https://dominio`) o una palabra clave (`inline`, `eval`, `data`). Nunca la URL completa. |
+| `documentPath` | La página donde ocurrió, sin query string. |
+| `sourceFile`, `line`, `column` | El script que la causó, sin query string. |
+
+No se registran IPs, query strings ni fragmentos de código. El endpoint acepta hasta 60 reportes por IP por minuto; pasado ese límite los descarta, porque son solo telemetría.
+
+Hay dos políticas, las dos en `nginx.conf`, en el `map $uri $csp_report_only`:
+
+- **El sitio:** permite lo propio y Cloudflare Turnstile.
+- **`/admin/`:** permite Decap CMS (bundle de unpkg, API de GitHub, avatares).
+
+**Cómo pasar a bloqueo (fase 2):**
+
+1. Dejar correr una o dos semanas, usando el CMS con normalidad: entrar, editar, subir una imagen, publicar.
+2. Revisar los eventos en Dokploy → Logs, filtrando por `csp_violation`.
+3. Por cada `blocked` legítimo, agregar ese origen a la directiva correspondiente. Las extensiones del navegador aparecen como `chrome-extension` o `moz-extension`: ignorarlas.
+4. Cuando ya no aparezcan violaciones legítimas, cambiar `Content-Security-Policy-Report-Only` por `Content-Security-Policy` en `nginx.conf`. Se puede hacer primero en el sitio y después en `/admin/`.
+
 ### Backup del VPS
 Recomendado: cron + restic a S3/B2 cada noche. El código está en GitHub, pero los uploads via Decap CMS también commitean al repo, así que con backups del VPS estás cubierto.
 
