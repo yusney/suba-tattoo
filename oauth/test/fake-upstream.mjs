@@ -2,10 +2,13 @@
 // so the sidecar never reaches GitHub, Cloudflare or Resend.
 //   FAKE_HANG     comma-separated upstreams that never answer (turnstile,
 //                 resend, github); only an AbortSignal can end those calls
+//   FAKE_HANG_BODY  comma-separated upstreams that answer 200 headers but
+//                   never finish the body; only an AbortSignal ends them
 //   FAKE_RESEND   "422" makes Resend reject the email with a body that
 //                 contains personal data
 
 const hanging = new Set((process.env.FAKE_HANG ?? "").split(",").filter(Boolean));
+const hangingBody = new Set((process.env.FAKE_HANG_BODY ?? "").split(",").filter(Boolean));
 
 const UPSTREAMS = [
   ["turnstile", "https://challenges.cloudflare.com/"],
@@ -21,6 +24,16 @@ function hang(signal) {
   });
 }
 
+function stalledBody(signal) {
+  const body = new ReadableStream({
+    start(controller) {
+      controller.enqueue(new TextEncoder().encode("{"));
+      signal?.addEventListener("abort", () => controller.error(signal.reason), { once: true });
+    },
+  });
+  return new Response(body, { status: 200, headers: { "Content-Type": "application/json" } });
+}
+
 function json(status, body) {
   return new Response(JSON.stringify(body), {
     status,
@@ -33,6 +46,7 @@ globalThis.fetch = async (input, init = {}) => {
   const upstream = UPSTREAMS.find(([, prefix]) => url.startsWith(prefix))?.[0];
   if (!upstream) throw new Error(`Unexpected upstream call in test: ${url}`);
   if (hanging.has(upstream)) return hang(init.signal);
+  if (hangingBody.has(upstream)) return stalledBody(init.signal);
   if (upstream === "turnstile") return json(200, { success: true, hostname: "localhost" });
   if (upstream === "resend") {
     if (process.env.FAKE_RESEND === "422") {

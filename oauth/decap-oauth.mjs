@@ -682,6 +682,7 @@ async function handleContact(request, response, requestId) {
     console.warn("[handleContact] TURNSTILE_SECRET_KEY not set, skipping captcha verification (dev mode)");
   } else {
     let verifyRes;
+    let verifyData;
     try {
       verifyRes = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
         method: "POST",
@@ -693,6 +694,9 @@ async function handleContact(request, response, requestId) {
         }),
         signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
       });
+      // Read the body inside the try: the timeout also covers it, and a
+      // stalled body is an unreachable Turnstile, not a rejected captcha.
+      verifyData = verifyRes.ok ? await verifyRes.json() : undefined;
     } catch (error) {
       logEvent("contact_captcha_unreachable", {
         requestId,
@@ -706,8 +710,7 @@ async function handleContact(request, response, requestId) {
       return respond(response, 502, JSON.stringify({ error: "captcha_verify_failed" }), "application/json");
     }
 
-    const verifyData = await verifyRes.json().catch(() => ({}));
-    if (!verifyData.success) {
+    if (!verifyData?.success) {
       logEvent("contact_captcha_rejected", {
         requestId,
         errors: sanitizeLogValue(JSON.stringify(verifyData["error-codes"] ?? [])),

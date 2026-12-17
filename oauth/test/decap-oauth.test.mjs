@@ -157,6 +157,18 @@ test("a hanging GitHub token exchange fails with 502 instead of holding the requ
   }
 });
 
+test("a Turnstile response whose body stalls fails with 502, not as a rejected captcha", async () => {
+  const sidecar = await startSidecar({ FAKE_HANG_BODY: "turnstile" });
+  try {
+    const res = await postContact(sidecar.base);
+    assert.equal(res.status, 502);
+    assert.deepEqual(await res.json(), { error: "captcha_verify_failed" });
+    assert.equal(findEvent(sidecar, "contact_captcha_unreachable")?.errorType, "TimeoutError");
+  } finally {
+    sidecar.stop();
+  }
+});
+
 // --- Resend error logging --------------------------------------------------
 
 test("a Resend rejection logs its status and error name, never the response body", async () => {
