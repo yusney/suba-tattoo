@@ -43,6 +43,11 @@ const AUTH_RATE_LIMIT_MAX = 20;
 // POST /api/csp-report: one page load can trigger several violations, so the
 // cap is generous; past it, reports are dropped (they are telemetry only).
 const CSP_REPORT_RATE_LIMIT_MAX = 60;
+// Violations logged per request: a 16 KB batch could otherwise turn one
+// request into hundreds of log lines.
+const CSP_REPORTS_PER_REQUEST_MAX = 20;
+// Values a browser sends instead of a URL for the blocked resource.
+const CSP_KEYWORD_SOURCES = new Set(["inline", "eval", "wasm-eval", "trusted-types-policy", "trusted-types-sink", "self", "data", "blob"]);
 /**
  * state -> { expiresAt: number, redirectUri: string }
  * We persist the redirectUri used at /auth GET so the callback GET and legacy
@@ -799,12 +804,17 @@ function safeUrl(value) {
   }
 }
 
-/** Origin of a blocked URL, or its scheme / CSP keyword (inline, eval, data). */
+/**
+ * Origin of a blocked URL, its scheme (data, javascript...), or a known CSP
+ * keyword. Anything else is reduced to "other": only a forged report sends
+ * free text here, and it must not reach the logs.
+ */
 function cspBlockedSource(value) {
   if (typeof value !== "string" || !value) return undefined;
+  if (CSP_KEYWORD_SOURCES.has(value)) return value;
   const url = safeUrl(value);
-  if (!url) return sanitizeLogValue(value.slice(0, 50));
-  return url.host ? `${url.protocol}//${url.host}` : url.protocol.replace(/:$/, "");
+  if (!url) return "other";
+  return sanitizeLogValue(url.host ? `${url.protocol}//${url.host}` : url.protocol.replace(/:$/, "").slice(0, 30));
 }
 
 function cspUrlWithoutQuery(value) {
@@ -861,13 +871,18 @@ async function handleCspReport(request, response, requestId) {
     const tooLarge = error instanceof Error && error.message === "Request body too large";
     return respond(response, tooLarge ? 413 : 400, tooLarge ? "payload too large" : "invalid report", "text/plain; charset=utf-8");
   }
-  for (const report of Array.isArray(parsed) ? parsed : [parsed]) {
+  const reports = (Array.isArray(parsed) ? parsed : [parsed]).slice(0, CSP_REPORTS_PER_REQUEST_MAX);
+  for (const report of reports) {
     const violation = normalizeCspReport(report);
     if (!violation) continue;
+    const directive = typeof violation.directive === "string" ? sanitizeLogValue(violation.directive.slice(0, 50)) : undefined;
+    const blocked = cspBlockedSource(violation.blocked);
+    // A report with neither field says nothing useful about the policy.
+    if (!directive && !blocked) continue;
     logEvent("csp_violation", {
       requestId,
-      directive: typeof violation.directive === "string" ? sanitizeLogValue(violation.directive.slice(0, 50)) : undefined,
-      blocked: cspBlockedSource(violation.blocked),
+      directive,
+      blocked,
       documentPath: safeUrl(violation.document) ? sanitizeLogValue(safeUrl(violation.document).pathname) : undefined,
       sourceFile: cspUrlWithoutQuery(violation.sourceFile),
       line: cspNumber(violation.line),
@@ -935,12 +950,13 @@ const server = createServer(async (request, response) => {
       return;
     }
 
-    // Contact / booking form submission → transactional email via Resend.
-    // All methods handled inside (returns 405 for non-POST).
+    // CSP violation reports from the report-only policies in nginx.conf.
     if (url.pathname === "/api/csp-report") {
       return handleCspReport(request, response, requestId);
     }
 
+    // Contact / booking form submission → transactional email via Resend.
+    // All methods handled inside (returns 405 for non-POST).
     if (url.pathname === "/api/contact") {
       return handleContact(request, response, requestId);
     }

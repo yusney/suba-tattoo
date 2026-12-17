@@ -354,11 +354,11 @@ La CSP está en modo **Report-Only**: no bloquea nada, pero el navegador avisa d
 | Campo | Contenido |
 |---|---|
 | `directive` | La directiva violada, por ejemplo `script-src-elem` o `img-src`. |
-| `blocked` | El origen del recurso bloqueado (`https://dominio`) o una palabra clave (`inline`, `eval`, `data`). Nunca la URL completa. |
+| `blocked` | El origen del recurso bloqueado (`https://dominio`), su esquema (`data`, `javascript`) o una palabra clave de CSP (`inline`, `eval`). Nunca la URL completa. `other` significa un valor que no es URL ni palabra clave, normalmente un reporte falso. |
 | `documentPath` | La página donde ocurrió, sin query string. |
 | `sourceFile`, `line`, `column` | El script que la causó, sin query string. |
 
-No se registran IPs, query strings ni fragmentos de código. El endpoint acepta hasta 60 reportes por IP por minuto; pasado ese límite los descarta, porque son solo telemetría.
+No se registran IPs, query strings ni fragmentos de código. El endpoint acepta hasta 60 requests por IP por minuto y registra como máximo 20 violaciones por request. Lo que pasa de ahí se descarta, porque son solo telemetría.
 
 Hay dos políticas, las dos en `nginx.conf`, en el `map $uri $csp_report_only`:
 

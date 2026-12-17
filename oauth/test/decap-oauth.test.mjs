@@ -388,3 +388,48 @@ test("the CSP report endpoint answers 429 after 60 reports from one IP in a minu
     sidecar.stop();
   }
 });
+
+test("one CSP report request logs at most 20 violations", async () => {
+  const sidecar = await startSidecar();
+  try {
+    const batch = Array.from({ length: 50 }, () => ({
+      type: "csp-violation",
+      body: { effectiveDirective: "img-src", blockedURL: "data", documentURL: "https://www.subatattoo.es/" },
+    }));
+    const res = await postCspReport(sidecar.base, batch, { contentType: "application/reports+json" });
+    assert.equal(res.status, 204);
+    assert.equal(cspEvents(sidecar).length, 20);
+  } finally {
+    sidecar.stop();
+  }
+});
+
+test("CSP reports without a directive or blocked source are not logged", async () => {
+  const sidecar = await startSidecar();
+  try {
+    const res = await postCspReport(sidecar.base, [
+      { "csp-report": {} },
+      { type: "csp-violation", body: { blockedURL: 42, effectiveDirective: ["x"] } },
+    ], { contentType: "application/reports+json" });
+    assert.equal(res.status, 204);
+    assert.equal(cspEvents(sidecar).length, 0);
+  } finally {
+    sidecar.stop();
+  }
+});
+
+test("a blocked source that is neither a URL nor a CSP keyword is logged as other", async () => {
+  const sidecar = await startSidecar();
+  try {
+    const res = await postCspReport(sidecar.base, [
+      { "csp-report": { "effective-directive": "img-src", "blocked-uri": "ana@example.com?token=zzz" } },
+      { "csp-report": { "effective-directive": "script-src", "blocked-uri": "eval" } },
+      { "csp-report": { "effective-directive": "script-src", "blocked-uri": "javascript:alert(1)" } },
+    ], { contentType: "application/reports+json" });
+    assert.equal(res.status, 204);
+    assert.deepEqual(cspEvents(sidecar).map((event) => event.blocked), ["other", "eval", "javascript"]);
+    assert.doesNotMatch(sidecar.stderr(), /ana@example\.com|token=zzz/);
+  } finally {
+    sidecar.stop();
+  }
+});
