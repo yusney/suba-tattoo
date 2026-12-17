@@ -114,6 +114,7 @@
 /* ========== Base layer ========== */
 @layer base {
   html {
+    overflow-x: clip;
     scroll-behavior: smooth;
     background-color: var(--color-surface);
     color: var(--color-on-surface);
@@ -128,7 +129,7 @@
     line-height: 1.6;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    overflow-x: hidden;
+    overflow-x: clip;
   }
 
   ::selection {
@@ -168,10 +169,10 @@
   width: 4px;
 }
 ::-webkit-scrollbar-track {
-  background: #131313;
+  background: var(--color-surface);
 }
 ::-webkit-scrollbar-thumb {
-  background: #5b403e;
+  background: var(--color-outline-variant);
 }
 
 /* ========== Custom utilities ========== */
@@ -217,12 +218,12 @@
   to { transform: translateX(0); }
 }
 
-.gallery-card {
+.js .gallery-card {
   clip-path: inset(0 100% 0 0);
   transition: clip-path 800ms ease-out;
 }
 
-.gallery-card.is-revealed {
+.js .gallery-card.is-revealed {
   clip-path: inset(0 0 0 0);
 }
 
@@ -244,17 +245,17 @@
 }
 
 /* ========== Scroll-pinned cards reveal ========== */
-[data-reveal-card] {
+.js [data-reveal-card] {
   opacity: 0;
   transform: translateY(40px);
   transition: opacity 700ms ease-out, transform 700ms ease-out;
 }
-[data-reveal-card].is-revealed {
+.js [data-reveal-card].is-revealed {
   opacity: 1;
   transform: translateY(0);
 }
 @media (prefers-reduced-motion: reduce) {
-  [data-reveal-card] {
+  .js [data-reveal-card] {
     opacity: 1;
     transform: none;
     transition: none;
@@ -271,6 +272,18 @@
 *:focus-visible {
   outline: 2px solid var(--color-primary) !important;
   outline-offset: 2px;
+}
+
+/* Pressed state: buttons and tap targets give immediate feedback on click
+   and touch. Layout stays put; only a 1px nudge, so nothing shifts around. */
+:where(button, .touch-manipulation):not(:disabled):active {
+  transform: translateY(1px);
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(button, .touch-manipulation):not(:disabled):active {
+    transform: none;
+    opacity: 0.85;
+  }
 }
 
 /* Disable the focus ring on click-only controls but keep it on keyboard nav */
@@ -307,17 +320,17 @@ select {
 }
 
 /* Scroll-reveal baseline (paired with the JS observer in ScrollReveal.astro) */
-[data-reveal] {
+.js [data-reveal] {
   opacity: 0;
   transform: translateY(40px);
   transition: opacity 700ms ease-out, transform 700ms ease-out;
 }
-[data-reveal].is-revealed {
+.js [data-reveal].is-revealed {
   opacity: 1;
   transform: translateY(0);
 }
 @media (prefers-reduced-motion: reduce) {
-  [data-reveal] {
+  .js [data-reveal] {
     opacity: 1;
     transform: none;
     transition: none;
@@ -354,7 +367,7 @@ body::after {
   letter-spacing: 0.3em;
   text-transform: uppercase;
   color: var(--color-on-surface-variant);
-  opacity: 0.55;
+  opacity: 0.8;
   pointer-events: none;
 }
 @media (min-width: 768px) {
@@ -371,17 +384,16 @@ body::after {
 
 /* ========== Hero Ken Burns ==========
    Slow, cinematic zoom on the hero background image. The image scales from
-   1 to 1.08 over 25s, alternating direction so it eases in and out. Combined
-   with `background-position: center 30%` this gives the koi tattoo a subtle
-   breathing motion without competing with the text. */
+   1 to 1.08 once over 25s and then holds, so the motion settles instead of
+   looping behind the text. */
 @keyframes heroZoom {
   from { transform: scale(1); }
   to   { transform: scale(1.08); }
 }
 .animate-hero-zoom {
-  animation: heroZoom 25s ease-in-out infinite alternate;
+  /* One slow pass, then it rests: no endless motion behind the text. */
+  animation: heroZoom 25s ease-out 1 both;
   transform-origin: center 35%;
-  will-change: transform;
 }
 @media (prefers-reduced-motion: reduce) {
   .animate-hero-zoom {

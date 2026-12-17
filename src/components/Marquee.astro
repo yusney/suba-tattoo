@@ -15,7 +15,19 @@ const track1Class = "mx-8 inline-flex items-center gap-8 text-on-surface";
 const track2Class = "mx-8 inline-flex items-center gap-8 text-on-surface-variant";
 ---
 
-<section class="border-y border-outline-variant bg-surface" aria-label={t("nav.gallery")}>
+<section class="marquee relative border-y border-outline-variant bg-surface" aria-label={t("nav.gallery")} data-marquee>
+  <button
+    type="button"
+    class="absolute right-2 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center border border-outline-variant bg-surface text-on-surface transition-colors hover:border-primary hover:text-primary touch-manipulation"
+    aria-pressed="false"
+    aria-label={t("marquee.pause")}
+    data-marquee-toggle
+    data-label-pause={t("marquee.pause")}
+    data-label-play={t("marquee.play")}
+  >
+    <svg class="marquee__icon-pause h-4 w-4" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="3" y="2" width="3.5" height="12" /><rect x="9.5" y="2" width="3.5" height="12" /></svg>
+    <svg class="marquee__icon-play hidden h-4 w-4" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4 2l10 6-10 6z" /></svg>
+  </button>
   <div class="overflow-hidden py-6">
     <div class="flex w-max whitespace-nowrap animate-marquee-left will-change-transform">
       <div class="flex">
@@ -58,3 +70,36 @@ const track2Class = "mx-8 inline-flex items-center gap-8 text-on-surface-variant
     </div>
   </div>
 </section>
+
+<script>
+  // WCAG 2.2.2: moving content that lasts more than 5 seconds needs a pause control.
+  document.querySelectorAll<HTMLElement>("[data-marquee]").forEach((marquee) => {
+    const toggle = marquee.querySelector<HTMLButtonElement>("[data-marquee-toggle]");
+    if (!toggle) return;
+    toggle.addEventListener("click", () => {
+      const paused = marquee.toggleAttribute("data-paused");
+      toggle.setAttribute("aria-pressed", String(paused));
+      toggle.setAttribute("aria-label", (paused ? toggle.dataset.labelPlay : toggle.dataset.labelPause) ?? "");
+      toggle.querySelector(".marquee__icon-pause")?.classList.toggle("hidden", paused);
+      toggle.querySelector(".marquee__icon-play")?.classList.toggle("hidden", !paused);
+    });
+  });
+</script>
+
+<style>
+  /* Pause while the pointer or keyboard focus is on the strip, or when the user pressed pause. */
+  .marquee:hover .animate-marquee-left,
+  .marquee:hover .animate-marquee-right,
+  .marquee:focus-within .animate-marquee-left,
+  .marquee:focus-within .animate-marquee-right,
+  .marquee[data-paused] .animate-marquee-left,
+  .marquee[data-paused] .animate-marquee-right {
+    animation-play-state: paused;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-marquee-toggle] {
+      display: none;
+    }
+  }
+</style>

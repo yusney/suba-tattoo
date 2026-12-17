@@ -82,12 +82,15 @@
     "submit": "Enviar Solicitud"
   },
   "marquee": {
-    "styles": ["BLACKWORK", "REALISMO", "FINE LINE", "COLOR", "GEOMÉTRICO", "DARK ART"]
+    "styles": ["BLACKWORK", "REALISMO", "FINE LINE", "COLOR", "GEOMÉTRICO", "DARK ART"],
+    "pause": "Pausar animación",
+    "play": "Reanudar animación"
   },
   "footer": {
     "studio_suffix": " STUDIO",
     "instagram": "Instagram",
     "whatsapp": "WhatsApp",
+    "faq": "FAQ",
     "ubicacion": "Ubicación",
     "privacidad": "Privacidad",
     "cookies": "Cookies",
@@ -168,6 +171,8 @@
     "styles_image_alt": "Pieza de tatuaje estilo {style} creada en el estudio SUBA TATTOO de Barcelona"
   },
   "reserva": {
+    "faq_prompt": "¿Dudas antes de reservar?",
+    "faq_link": "Consulta las preguntas frecuentes",
     "page_title": "Reserva tu Sesión | ",
     "page_description": "Solicita una consultoría técnica para tu próxima pieza. Sesiones completas, consultas iniciales y touch-ups en el estudio SUBA TATTOO Barcelona.",
     "eyebrow": "RESERVA · 01",
@@ -251,7 +256,7 @@
     "prev": "Anterior",
     "next": "Siguiente",
     "piece_label": "Pieza ",
-    "editorial_label": "Editorial Piece",
+    "editorial_label": "Pieza editorial",
     "notes_title": "Notas del Artista",
     "related_title": "Piezas Relacionadas",
     "view_all": "Ver Archivo Completo",

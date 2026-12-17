@@ -82,12 +82,15 @@
     "submit": "Send Request"
   },
   "marquee": {
-    "styles": ["BLACKWORK", "REALISMO", "FINE LINE", "COLOR", "GEOMETRIC", "DARK ART"]
+    "styles": ["BLACKWORK", "REALISMO", "FINE LINE", "COLOR", "GEOMETRIC", "DARK ART"],
+    "pause": "Pause animation",
+    "play": "Play animation"
   },
   "footer": {
     "studio_suffix": " STUDIO",
     "instagram": "Instagram",
     "whatsapp": "WhatsApp",
+    "faq": "FAQ",
     "ubicacion": "Location",
     "privacidad": "Privacy",
     "cookies": "Cookies",
@@ -168,6 +171,8 @@
     "styles_image_alt": "Tattoo piece in {style} style created at the SUBA TATTOO studio in Barcelona"
   },
   "reserva": {
+    "faq_prompt": "Questions before booking?",
+    "faq_link": "Read the FAQ",
     "page_title": "Book your Session | ",
     "page_description": "Request a technical consultation for your next piece. Full sessions, initial consultations and touch-ups at the SUBA TATTOO Barcelona studio.",
     "eyebrow": "BOOKING · 01",

@@ -9,6 +9,7 @@ interface Props {
   bodyPart?: string;
   sizeCm?: string;
   style: string;
+  styleHref?: string;
   year: number;
 }
 
@@ -23,6 +24,7 @@ const {
   bodyPart,
   sizeCm,
   style,
+  styleHref,
   year,
 } = Astro.props;
 
@@ -32,6 +34,7 @@ interface Cell {
   label: string;
   value: string;
   accent?: boolean;
+  href?: string;
 }
 
 const cells: Cell[] = [
@@ -40,7 +43,7 @@ const cells: Cell[] = [
   { label: t("detalle.field_sessions"), value: String(sessions).padStart(2, "0") },
   { label: t("detalle.field_body_part"), value: bodyPart ?? "—" },
   { label: t("detalle.field_size"), value: sizeCm ? `${sizeCm}${t("detalle.size_suffix")}` : "—" },
-  { label: t("detalle.field_style"), value: style },
+  { label: t("detalle.field_style"), value: style, href: styleHref },
   { label: t("detalle.field_year"), value: String(year) },
   { label: t("detalle.field_status"), value: t("detalle.status_value"), accent: true },
 ];
@@ -56,9 +59,11 @@ for (let i = 0; i < cells.length; i += 2) {
     <div class="grid grid-cols-2 divide-x divide-outline-variant">
       {row.map((cell) => (
         <div class="p-6">
-          <p class="font-label-sm text-[10px] text-on-surface-variant uppercase mb-2">{cell.label}</p>
+          <p class="font-label-sm text-[11px] text-on-surface-variant uppercase mb-2">{cell.label}</p>
           <p class:list={["font-label-sm text-label-sm", cell.accent ? "text-primary" : "text-on-surface"]}>
-            {cell.value}
+            {cell.href ? (
+              <a class="text-primary underline underline-offset-4 hover:text-on-surface" href={cell.href}>{cell.value}</a>
+            ) : cell.value}
           </p>
         </div>
       ))}

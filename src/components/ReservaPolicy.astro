@@ -1,7 +1,7 @@
 ---
 import { Image } from "astro:assets";
 import policyDecorative from "../assets/reserva/policy-decorative.jpg";
-import { useTranslations, DEFAULT_LOCALE } from "../lib/i18n";
+import { useTranslations, DEFAULT_LOCALE, localizePath } from "../lib/i18n";
 import type { Locale } from "../lib/i18n";
 
 interface PolicyBullet {
@@ -13,6 +13,7 @@ interface PolicyBullet {
 const rawLocale = (Astro.currentLocale ?? DEFAULT_LOCALE) as Locale;
 const locale: Locale = (["es", "en", "ca"] as Locale[]).includes(rawLocale) ? rawLocale : DEFAULT_LOCALE;
 const t = useTranslations(locale);
+const faqHref = localizePath("/faq", locale);
 ---
 
 <div class="sticky top-32 p-8 border border-primary/30 bg-surface-container-low">
@@ -25,12 +26,16 @@ const t = useTranslations(locale);
       <li class="flex gap-4">
         <span class="font-label-sm text-primary">{b.number}</span>
         <p class="text-justify leading-relaxed md:text-left">
-          <strong class="text-on-surface uppercase block text-[10px] mb-1">{b.title}</strong>
+          <strong class="text-on-surface uppercase block text-[11px] mb-1">{b.title}</strong>
           {b.body}
         </p>
       </li>
     ))}
   </ul>
+  <p class="mt-8 pt-8 border-t border-outline-variant text-sm text-on-surface-variant">
+    {t("reserva.faq_prompt")}
+    <a class="mt-2 block text-primary underline underline-offset-4 hover:text-on-surface" href={faqHref}>{t("reserva.faq_link")}</a>
+  </p>
   <div class="mt-8 pt-8 border-t border-outline-variant">
     <div class="aspect-square bg-surface-container-high relative flex items-center justify-center overflow-hidden">
       <Image
@@ -42,7 +47,7 @@ const t = useTranslations(locale);
         loading="lazy"
         decoding="async"
       />
-      <span class="relative z-10 font-label-sm text-[10px] uppercase tracking-[0.3em] rotate-90">{t("reserva.studio_identity")}</span>
+      <span class="relative z-10 font-label-sm text-[11px] uppercase tracking-[0.3em] rotate-90">{t("reserva.studio_identity")}</span>
     </div>
   </div>
 </div>

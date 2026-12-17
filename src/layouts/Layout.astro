@@ -83,6 +83,8 @@ const tattooShopSchema = siteOrigin ? buildTattooShopSchema(settings, siteOrigin
 <html class="dark" lang={safeLocale}>
   <head>
     <meta charset="utf-8" />
+    <!-- Flags that scripts run, so reveal styles only hide content when JS can show it again. -->
+    <script is:inline>document.documentElement.classList.add("js");</script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <!-- Icons are served with a 1-year immutable cache (nginx.conf), so bump
          ?v= whenever the files in public/ change, or browsers keep the old one. -->
