@@ -370,6 +370,8 @@ Hay dos políticas, las dos en `nginx.conf`, en el `map $uri $csp_report_only`:
 1. Dejar correr una o dos semanas, usando el CMS con normalidad: entrar, editar, subir una imagen, publicar.
 2. Revisar los eventos en Dokploy → Logs, filtrando por `csp_violation`.
 3. Por cada `blocked` legítimo, agregar ese origen a la directiva correspondiente. Las extensiones del navegador aparecen como `chrome-extension` o `moz-extension`: ignorarlas.
+   - Las palabras clave no se resuelven agregando un origen. Si un `blocked: "inline"` o `blocked: "eval"` es legítimo, hay que agregar `'unsafe-inline'` o `'unsafe-eval'` a esa directiva, o un hash del script.
+   - En `/admin/` esto es esperable: Decap puede necesitar `'unsafe-eval'` en `script-src`. **No pasar `/admin/` a bloqueo mientras aparezcan esos reportes**, porque el CMS dejaría de funcionar.
 4. Cuando ya no aparezcan violaciones legítimas, cambiar `Content-Security-Policy-Report-Only` por `Content-Security-Policy` en `nginx.conf`. Se puede hacer primero en el sitio y después en `/admin/`.
 
 ### Backup del VPS
