@@ -310,6 +310,27 @@ git commit -m "Tu mensaje"
 git push
 ```
 
+### Mantenimiento de dependencias
+
+Las dependencias se actualizan con [Renovate](https://docs.renovatebot.com/) (`renovate.json`) y cada PR pasa por el workflow `CI` (`.github/workflows/ci.yml`), que tiene dos checks separados: **Build** (`pnpm install --frozen-lockfile` y `pnpm build`) y **Audit** (`pnpm audit --audit-level=high`). Este workflow no lee secretos. El check Audit consulta la base de advisories en vivo, así que puede empezar a fallar sin que cambie nada en el repo cuando se publica una vulnerabilidad nueva. Es intencional: obliga a corregirla.
+
+Política:
+
+- **Espera de 3 días** antes de proponer una versión nueva, como defensa ante paquetes publicados con malware y retirados después.
+- **Parches de seguridad** sin esa espera y en cualquier momento, con la etiqueta `security`.
+- **Automerge** de `patch`, `minor`, `pin` y `digest`, solo si `CI` pasa.
+- **Revisión manual** de las versiones `major`, de los `minor` en paquetes `0.x` y del mantenimiento semanal del lockfile. Este último puede traer dependencias transitivas recién publicadas, a las que no se les aplica la espera de 3 días.
+- Las GitHub Actions y las imágenes Docker quedan fijadas por hash (digest) y Renovate actualiza ese hash.
+- Los PRs salen los lunes antes de las 7:00 (Europe/Madrid). El issue **Dependency Dashboard** lista lo que está pendiente.
+
+Configuración única en GitHub (hay que hacerla a mano):
+
+1. Instalar la app [Renovate](https://github.com/apps/renovate) solo en este repo y mergear el PR de onboarding que abre (o descartarlo, porque `renovate.json` ya existe).
+2. **Settings → Branches → Add rule** para `main`: *Require a pull request before merging* y *Require status checks to pass*, con los checks **Build** y **Audit** como obligatorios.
+3. **Settings → General → Pull Requests**: activar *Allow auto-merge*.
+
+Si `CI` falla por una vulnerabilidad nueva en una dependencia transitiva y todavía no hay versión corregida del paquete que la trae, se puede forzar con `pnpm.overrides` en `package.json`. Usá un rango dentro de la misma versión mayor (`^x.y.z`), limitado a ese paquete padre (`padre>dependencia`), y quitalo cuando el padre publique la versión corregida.
+
 ### Backup del VPS
 Recomendado: cron + restic a S3/B2 cada noche. El código está en GitHub, pero los uploads via Decap CMS también commitean al repo, así que con backups del VPS estás cubierto.
 
