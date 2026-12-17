@@ -4,7 +4,9 @@ import { URL, URLSearchParams } from "node:url";
 
 const CLIENT_ID = process.env.OAUTH_CLIENT_ID;
 const CLIENT_SECRET = process.env.OAUTH_CLIENT_SECRET;
-const PORT = 3000;
+// Overridable only so the tests can run several sidecars side by side;
+// production always uses 3000 (nginx and entrypoint.sh expect it).
+const PORT = Number(process.env.OAUTH_SIDECAR_PORT) || 3000;
 const HOST = "127.0.0.1";
 const STATE_TTL_MS = 5 * 60 * 1000;
 // Hard cap on in-flight OAuth states. `/auth` is intentionally exempt from
@@ -22,21 +24,22 @@ const CONTACT_TO_EMAIL = process.env.CONTACT_TO_EMAIL;
 const CONTACT_FROM_EMAIL = process.env.CONTACT_FROM_EMAIL;
 const RESEND_API_URL = "https://api.resend.com/emails";
 const REQUEST_BODY_LIMIT = 16_384;
-// Per-IP sliding-window rate limit for POST /api/contact. OAuth routes
-// (`/auth`, `/auth/authorize`, `/auth/callback`) are intentionally EXEMPT
-// because:
-//   1. The OAuth handshake is browser-mediated and short-lived (one GET to
-//      /auth, one callback redirect to /admin/callback). A real user can
-//      retry safely; an attacker has no incentive to spam these routes
-//      because they don't yield anything useful (no email, no DB write).
-//   2. State validation in pruneStates() expires unused entries after
-//      STATE_TTL_MS (5 min) and enforceStatesCapacity() hard-caps the Map
-//      at STATES_MAX entries (oldest evicted first), bounding memory growth.
-//   3. Rate-limiting the callback would block legitimate users behind
-//      flaky proxies / corporate gateways that retry the OAuth round-trip.
-// If abuse appears on /auth, add a separate coarse-grained throttle.
-const CONTACT_RATE_LIMIT_WINDOW_MS = 60 * 1000;
+// Every call to GitHub, Cloudflare Turnstile and Resend is aborted after this
+// long, so a slow upstream cannot pile up open connections in the sidecar.
+// Overridable only so the tests can use a short timeout.
+const UPSTREAM_TIMEOUT_MS = Number(process.env.OAUTH_UPSTREAM_TIMEOUT_MS) || 10_000;
+// Per-IP sliding-window rate limits, both over RATE_LIMIT_WINDOW_MS:
+//   - POST /api/contact: CONTACT_RATE_LIMIT_MAX, it sends real email.
+//   - GET /auth: AUTH_RATE_LIMIT_MAX, a coarse throttle. Each start stores a
+//     state; without it one IP could flood the STATES_MAX cap and evict the
+//     states of real logins. A person starts a login a handful of times.
+// The callback and the token exchange (`/admin/callback`, POST `/auth`,
+// `/auth/authorize`) stay EXEMPT: they only consume a state that /auth
+// already created, and throttling them would break legitimate users behind
+// flaky proxies / corporate gateways that retry the OAuth round-trip.
+const RATE_LIMIT_WINDOW_MS = 60 * 1000;
 const CONTACT_RATE_LIMIT_MAX = 5;
+const AUTH_RATE_LIMIT_MAX = 20;
 /**
  * state -> { expiresAt: number, redirectUri: string }
  * We persist the redirectUri used at /auth GET so the callback GET and legacy
@@ -45,6 +48,7 @@ const CONTACT_RATE_LIMIT_MAX = 5;
 const states = new Map();
 // ip -> array of request timestamps (ms). Pruned inline on each check.
 const contactRateBuckets = new Map();
+const authRateBuckets = new Map();
 
 if (!CLIENT_ID || !CLIENT_SECRET) {
   console.error("Missing required environment variables: OAUTH_CLIENT_ID and OAUTH_CLIENT_SECRET");
@@ -135,23 +139,30 @@ function getClientIp(request) {
   return stripIpv6Scope(request.socket?.remoteAddress ?? "unknown");
 }
 
-function checkContactRateLimit(ip, requestId) {
+/**
+ * Sliding-window limiter shared by every throttled route. Records the
+ * request and returns true while `ip` is under `max` requests in the window.
+ */
+function takeRateLimitSlot(buckets, ip, max) {
   const now = Date.now();
   // Prune expired entries inline.
-  for (const [key, timestamps] of contactRateBuckets) {
-    const fresh = timestamps.filter((t) => now - t < CONTACT_RATE_LIMIT_WINDOW_MS);
-    if (fresh.length === 0) contactRateBuckets.delete(key);
-    else contactRateBuckets.set(key, fresh);
+  for (const [key, timestamps] of buckets) {
+    const fresh = timestamps.filter((t) => now - t < RATE_LIMIT_WINDOW_MS);
+    if (fresh.length === 0) buckets.delete(key);
+    else buckets.set(key, fresh);
   }
-  const prior = contactRateBuckets.get(ip) ?? [];
-  const fresh = prior.filter((t) => now - t < CONTACT_RATE_LIMIT_WINDOW_MS);
-  if (fresh.length >= CONTACT_RATE_LIMIT_MAX) {
-    contactRateBuckets.set(ip, fresh);
+  const fresh = buckets.get(ip) ?? [];
+  if (fresh.length >= max) return false;
+  fresh.push(now);
+  buckets.set(ip, fresh);
+  return true;
+}
+
+function checkContactRateLimit(ip, requestId) {
+  if (!takeRateLimitSlot(contactRateBuckets, ip, CONTACT_RATE_LIMIT_MAX)) {
     logEvent("contact_rate_limited", { requestId, ip: sanitizeLogValue(ip) });
     return { ok: false, status: 429, error: "rate_limited" };
   }
-  fresh.push(now);
-  contactRateBuckets.set(ip, fresh);
   return { ok: true };
 }
 
@@ -282,17 +293,29 @@ async function exchangeCode({ code, state, requestId }) {
     return { ok: false, status: 400, error: "invalid_request" };
   }
   states.delete(state);
-  const tokenResponse = await fetch("https://github.com/login/oauth/access_token", {
-    method: "POST",
-    headers: { Accept: "application/json", "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({
-      client_id: CLIENT_ID,
-      client_secret: CLIENT_SECRET,
-      code,
-      redirect_uri: stored.redirectUri,
-    }),
-  });
-  const result = await tokenResponse.json().catch(() => ({}));
+  let tokenResponse;
+  let result;
+  try {
+    tokenResponse = await fetch("https://github.com/login/oauth/access_token", {
+      method: "POST",
+      headers: { Accept: "application/json", "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        client_id: CLIENT_ID,
+        client_secret: CLIENT_SECRET,
+        code,
+        redirect_uri: stored.redirectUri,
+      }),
+      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+    });
+    result = await tokenResponse.json().catch(() => ({}));
+  } catch (error) {
+    logEvent("oauth_github_unreachable", {
+      requestId,
+      stateFingerprint: fingerprint,
+      errorType: error instanceof Error ? error.name : "UnknownError",
+    });
+    return { ok: false, status: 502, error: "token_exchange_failed" };
+  }
   const accessToken = result && typeof result === "object" ? result.access_token : undefined;
   const githubError = result && typeof result === "object" ? result.error : undefined;
   const githubErrorDescription = result && typeof result === "object" ? result.error_description : undefined;
@@ -544,14 +567,18 @@ async function sendContactEmail({ kind, payload, rawBody, requestId }) {
         subject,
         html,
       }),
+      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
     });
     if (!res.ok) {
-      const upstreamBody = await res.text().catch(() => "");
-      return { ok: false, status: 502, error: "email_send_failed", upstreamStatus: res.status, upstreamBody };
+      // Keep only Resend's error `name` (e.g. "validation_error"): its
+      // `message` can echo the visitor's address or other submitted data.
+      const errorBody = await res.json().catch(() => ({}));
+      const upstreamError = typeof errorBody?.name === "string" ? errorBody.name : undefined;
+      return { ok: false, status: 502, error: "email_send_failed", upstreamStatus: res.status, upstreamError };
     }
     return { ok: true };
   } catch (error) {
-    return { ok: false, status: 502, error: "email_send_failed", errorMessage: error instanceof Error ? error.message : String(error) };
+    return { ok: false, status: 502, error: "email_send_failed", errorType: error instanceof Error ? error.name : "UnknownError" };
   }
 }
 
@@ -664,6 +691,7 @@ async function handleContact(request, response, requestId) {
           response: captchaToken,
           remoteip: getClientIp(request),
         }),
+        signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
       });
     } catch (error) {
       logEvent("contact_captcha_unreachable", {
@@ -734,8 +762,8 @@ async function handleContact(request, response, requestId) {
       requestId,
       kind,
       upstreamStatus: send.upstreamStatus,
-      upstreamBody: sanitizeLogValue(send.upstreamBody),
-      errorMessage: sanitizeLogValue(send.errorMessage),
+      upstreamError: sanitizeLogValue(send.upstreamError),
+      errorType: send.errorType,
     });
     return respond(response, send.status, JSON.stringify({ error: send.error }), "application/json");
   }
@@ -755,6 +783,12 @@ const server = createServer(async (request, response) => {
     }
 
     if (request.method === "GET" && url.pathname === "/auth") {
+      if (!takeRateLimitSlot(authRateBuckets, getClientIp(request), AUTH_RATE_LIMIT_MAX)) {
+        logEvent("oauth_auth_rate_limited", { requestId, ip: sanitizeLogValue(getClientIp(request)) });
+        return respond(response, 429, "too many requests", "text/plain; charset=utf-8", {
+          "Retry-After": String(RATE_LIMIT_WINDOW_MS / 1000),
+        });
+      }
       pruneStates();
       enforceStatesCapacity();
       // Decap 3.x's popup-side completeAuth parses the `state` URL parameter
