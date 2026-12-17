@@ -6,12 +6,11 @@
 FROM node:24-alpine@sha256:2bdb65ed1dab192432bc31c95f94155ca5ad7fc1392fb7eb7526ab682fa5bf14 AS builder
 WORKDIR /app
 
-# Enable pnpm via corepack (matches the project's package manager).
-# Pinned to a specific version because pnpm@latest can resolve to a version
-# whose build-script approval mechanism differs from what package.json's
-# `pnpm.onlyBuiltDependencies` expects.
+# Enable pnpm via corepack. The exact version and its sha512 come from the
+# `packageManager` field of package.json, the single source of truth shared
+# with CI; corepack verifies the download against that hash.
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
-RUN corepack enable && corepack prepare pnpm@10.32.1 --activate
+RUN corepack enable
 
 # Install dependencies first (better layer caching).
 # pnpm 10+ blocks postinstall scripts by default; we whitelist the ones we
@@ -19,7 +18,7 @@ RUN corepack enable && corepack prepare pnpm@10.32.1 --activate
 #   - esbuild (Vite's bundler)
 #   - @tailwindcss/oxide (Tailwind v4's Rust engine)
 #   - sharp (image processing)
-# Pnpm 10.32.1 respects this field at install time without extra flags.
+# The pinned pnpm respects this field at install time without extra flags.
 COPY package.json pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile
 

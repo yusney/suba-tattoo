@@ -139,7 +139,7 @@ suba-tattoo/
 
 ## Conventions
 
-- **pnpm only.** Never `npm install` or `yarn`. The Dockerfile uses corepack to enable pnpm inside the build stage.
+- **pnpm only.** Never `npm install` or `yarn`. Its exact version (with sha512) is pinned in the `packageManager` field of `package.json`; the Dockerfile (corepack) and CI (`pnpm/action-setup`) both read it from there, and Renovate updates it.
 - **No new dependencies without checking.** If you need a library, read `doc/stack.md` first — many things can be done with vanilla CSS or Astro primitives.
 - **No mocks in production code.** Fake data lives only in `src/content/` as seed content; replace via Decap CMS in production.
 - **Hardcoded strings must be translated.** Add keys to all three of `src/i18n/{es,en,ca}.json`. Use `src/lib/i18n.ts`'s `useTranslations(locale)` helper.
