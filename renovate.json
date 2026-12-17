@@ -22,7 +22,7 @@
   "lockFileMaintenance": {
     "enabled": true,
     "schedule": ["before 7am on monday"],
-    "automerge": true
+    "automerge": false
   },
   "packageRules": [
     {
