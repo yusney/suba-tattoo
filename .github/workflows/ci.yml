@@ -5,8 +5,9 @@
 #   - a known high or critical vulnerability in the dependency tree.
 #
 # This workflow reads no secrets: it is safe to run on untrusted branches.
-# Mark the "Build" and "Audit" checks as required in the `main` branch
-# protection rules (see DEPLOY.md, "Mantenimiento de dependencias").
+# Only "Build" is a required check on `main`, so a new advisory never blocks
+# CMS publishing; Renovate still waits for "Audit" before automerging
+# (see DEPLOY.md, "Mantenimiento de dependencias").
 
 name: CI
 

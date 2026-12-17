@@ -318,7 +318,7 @@ Política:
 
 - **Espera de 3 días** antes de proponer una versión nueva, como defensa ante paquetes publicados con malware y retirados después.
 - **Parches de seguridad** sin esa espera y en cualquier momento, con la etiqueta `security`.
-- **Automerge** de `patch`, `minor`, `pin` y `digest`, solo si `CI` pasa.
+- **Automerge** de `patch`, `minor`, `pin` y `digest`, solo si pasan **todos** los checks, Audit incluido. Lo hace Renovate mismo (`platformAutomerge: false`), no el auto-merge de GitHub, que solo esperaría los checks obligatorios.
 - **Revisión manual** de las versiones `major`, de los `minor` en paquetes `0.x` y del mantenimiento semanal del lockfile. Este último puede traer dependencias transitivas recién publicadas, a las que no se les aplica la espera de 3 días.
 - Las GitHub Actions y las imágenes Docker quedan fijadas por hash (digest) y Renovate actualiza ese hash.
 - Los PRs salen los lunes antes de las 7:00 (Europe/Madrid). El issue **Dependency Dashboard** lista lo que está pendiente.
@@ -326,8 +326,16 @@ Política:
 Configuración única en GitHub (hay que hacerla a mano):
 
 1. Instalar la app [Renovate](https://github.com/apps/renovate) solo en este repo y mergear el PR de onboarding que abre (o descartarlo, porque `renovate.json` ya existe).
-2. **Settings → Branches → Add rule** para `main`: *Require a pull request before merging* y *Require status checks to pass*, con los checks **Build** y **Audit** como obligatorios.
-3. **Settings → General → Pull Requests**: activar *Allow auto-merge*.
+2. Protección de `main` (**Settings → Branches**):
+   - *Require status checks to pass* con **Build** como único check obligatorio, emitido por GitHub Actions.
+   - Sin *Require a pull request*: el CMS ya publica mediante PRs (`publish_mode: editorial_workflow`).
+   - Sin *Do not allow bypassing*: los admins pueden saltarse la regla.
+   - Force-push y borrado de la rama bloqueados.
+3. La persona que edita contenido en el CMS tiene que tener permiso **Write** en el repo, nunca **Admin**: así su publicación pasa por el check Build.
+
+**Audit** no es obligatorio a propósito. Si se publica una vulnerabilidad nueva en una dependencia, el editor del CMS sigue pudiendo publicar contenido. El check falla en `main` y en los PRs, y lo resuelve quien mantiene el código.
+
+Si el editor publica justo después de guardar, Decap puede responder con un error porque el check Build todavía está corriendo (tarda unos 30 segundos). Se resuelve reintentando la publicación.
 
 Si `CI` falla por una vulnerabilidad nueva en una dependencia transitiva y todavía no hay versión corregida del paquete que la trae, se puede forzar con `pnpm.overrides` en `package.json`. Usá un rango dentro de la misma versión mayor (`^x.y.z`), limitado a ese paquete padre (`padre>dependencia`), y quitalo cuando el padre publique la versión corregida.
 
