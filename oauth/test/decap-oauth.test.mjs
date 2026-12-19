@@ -3,6 +3,7 @@
 // fake-upstream.mjs, and talks to it over HTTP.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { get } from "node:http";
 import { createServer } from "node:net";
 import { fileURLToPath } from "node:url";
 import { after, test } from "node:test";
@@ -429,6 +430,33 @@ test("a blocked source that is neither a URL nor a CSP keyword is logged as othe
     assert.equal(res.status, 204);
     assert.deepEqual(cspEvents(sidecar).map((event) => event.blocked), ["other", "eval", "javascript"]);
     assert.doesNotMatch(sidecar.stderr(), /ana@example\.com|token=zzz/);
+  } finally {
+    sidecar.stop();
+  }
+});
+
+// --- Malformed request URLs ------------------------------------------------
+
+// fetch() normalizes the path, so a raw one needs node:http.
+function rawGet(base, path, headers = {}) {
+  const { hostname, port } = new URL(base);
+  return new Promise((resolve, reject) => {
+    const req = get({ hostname, port, path, headers, signal: AbortSignal.timeout(CLIENT_WAIT_MS) }, (res) => {
+      res.resume();
+      res.once("end", () => resolve(res.statusCode));
+    });
+    req.once("error", reject);
+  });
+}
+
+test("a malformed path or Host answers 400 instead of holding the connection", async () => {
+  const sidecar = await startSidecar();
+  try {
+    assert.equal(await rawGet(sidecar.base, "//:/../auth"), 400);
+    assert.equal(await rawGet(sidecar.base, "/health", { Host: "a b" }), 400);
+    assert.equal(findEvent(sidecar, "oauth_unhandled_rejection"), undefined);
+    assert.equal(findEvent(sidecar, "oauth_malformed_url")?.method, "GET");
+    assert.equal(await rawGet(sidecar.base, "/health"), 200);
   } finally {
     sidecar.stop();
   }

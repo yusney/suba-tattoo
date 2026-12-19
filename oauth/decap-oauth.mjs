@@ -895,8 +895,16 @@ async function handleCspReport(request, response, requestId) {
 }
 
 const server = createServer(async (request, response) => {
-  const url = new URL(request.url ?? "/", `http://${request.headers.host ?? HOST}`);
   const requestId = randomBytes(6).toString("hex");
+  let url;
+  try {
+    url = new URL(request.url ?? "/", `http://${request.headers.host ?? HOST}`);
+  } catch {
+    // A path like `//:/../auth` or an invalid Host is not a parsable URL.
+    // Answer here: an escaped rejection would leave the connection open.
+    logEvent("oauth_malformed_url", { requestId, method: request.method });
+    return respond(response, 400, "bad request");
+  }
   logEvent("oauth_request_received", { requestId, method: request.method, path: url.pathname });
 
   try {
