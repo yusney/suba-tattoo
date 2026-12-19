@@ -262,3 +262,174 @@ test("POST /api/contact still answers 429 after 5 requests from one IP in a minu
     sidecar.stop();
   }
 });
+
+// --- CSP violation report collector ----------------------------------------
+
+function postCspReport(base, body, { ip = "203.0.113.30", contentType = "application/csp-report" } = {}) {
+  return request(`${base}/api/csp-report`, {
+    method: "POST",
+    headers: { "Content-Type": contentType, "CF-Connecting-IP": ip },
+    body: typeof body === "string" ? body : JSON.stringify(body),
+  });
+}
+
+function cspEvents(sidecar) {
+  return sidecar.events().filter((event) => event.event === "csp_violation");
+}
+
+test("a report-uri CSP report is logged without query strings or full blocked URLs", async () => {
+  const sidecar = await startSidecar();
+  try {
+    const res = await postCspReport(sidecar.base, {
+      "csp-report": {
+        "document-uri": "https://www.subatattoo.es/galeria/?email=ana@example.com",
+        "effective-directive": "script-src-elem",
+        "violated-directive": "script-src-elem",
+        "blocked-uri": "https://evil.example/steal.js?token=abc123",
+        "source-file": "https://www.subatattoo.es/_astro/page.js?v=1",
+        "line-number": 12,
+        "column-number": 34,
+        disposition: "report",
+        "script-sample": "secret inline code",
+      },
+    });
+    assert.equal(res.status, 204);
+    assert.deepEqual(
+      cspEvents(sidecar).map(({ event, directive, blocked, documentPath, sourceFile, line, column, disposition }) => ({
+        event, directive, blocked, documentPath, sourceFile, line, column, disposition,
+      })),
+      [{
+        event: "csp_violation",
+        directive: "script-src-elem",
+        blocked: "https://evil.example",
+        documentPath: "/galeria/",
+        sourceFile: "https://www.subatattoo.es/_astro/page.js",
+        line: 12,
+        column: 34,
+        disposition: "report",
+      }],
+    );
+    assert.doesNotMatch(sidecar.stderr(), /ana@example\.com|token=abc123|secret inline code/);
+  } finally {
+    sidecar.stop();
+  }
+});
+
+test("a Reporting API batch logs one event per csp-violation and keeps keyword sources", async () => {
+  const sidecar = await startSidecar();
+  try {
+    const res = await postCspReport(sidecar.base, [
+      {
+        type: "csp-violation",
+        body: {
+          documentURL: "https://www.subatattoo.es/admin/#/collections",
+          effectiveDirective: "style-src-elem",
+          blockedURL: "inline",
+          disposition: "report",
+        },
+      },
+      { type: "deprecation", body: { id: "something" } },
+      {
+        type: "csp-violation",
+        body: {
+          documentURL: "https://www.subatattoo.es/",
+          effectiveDirective: "img-src",
+          blockedURL: "data:image/png;base64,AAAA",
+          disposition: "report",
+        },
+      },
+    ], { contentType: "application/reports+json" });
+    assert.equal(res.status, 204);
+    assert.deepEqual(
+      cspEvents(sidecar).map(({ directive, blocked, documentPath }) => ({ directive, blocked, documentPath })),
+      [
+        { directive: "style-src-elem", blocked: "inline", documentPath: "/admin/" },
+        { directive: "img-src", blocked: "data", documentPath: "/" },
+      ],
+    );
+  } finally {
+    sidecar.stop();
+  }
+});
+
+test("the CSP report endpoint rejects other methods, bad JSON and oversized bodies", async () => {
+  const sidecar = await startSidecar();
+  try {
+    const get = await request(`${sidecar.base}/api/csp-report`);
+    assert.equal(get.status, 405);
+    assert.equal(get.headers.get("allow"), "POST");
+
+    const badJson = await postCspReport(sidecar.base, "{not json");
+    assert.equal(badJson.status, 400);
+
+    const huge = await postCspReport(sidecar.base, { "csp-report": { "blocked-uri": "x".repeat(20_000) } });
+    assert.equal(huge.status, 413);
+    assert.equal(cspEvents(sidecar).length, 0);
+  } finally {
+    sidecar.stop();
+  }
+});
+
+test("the CSP report endpoint answers 429 after 60 reports from one IP in a minute", async () => {
+  const sidecar = await startSidecar();
+  const report = { "csp-report": { "document-uri": "https://www.subatattoo.es/", "effective-directive": "img-src", "blocked-uri": "data" } };
+  try {
+    for (let i = 0; i < 60; i += 1) {
+      const res = await postCspReport(sidecar.base, report, { ip: "198.51.100.77" });
+      assert.equal(res.status, 204, `report ${i + 1} should be accepted`);
+    }
+    const limited = await postCspReport(sidecar.base, report, { ip: "198.51.100.77" });
+    assert.equal(limited.status, 429);
+    assert.equal(cspEvents(sidecar).length, 60);
+
+    const otherIp = await postCspReport(sidecar.base, report, { ip: "198.51.100.78" });
+    assert.equal(otherIp.status, 204);
+  } finally {
+    sidecar.stop();
+  }
+});
+
+test("one CSP report request logs at most 20 violations", async () => {
+  const sidecar = await startSidecar();
+  try {
+    const batch = Array.from({ length: 50 }, () => ({
+      type: "csp-violation",
+      body: { effectiveDirective: "img-src", blockedURL: "data", documentURL: "https://www.subatattoo.es/" },
+    }));
+    const res = await postCspReport(sidecar.base, batch, { contentType: "application/reports+json" });
+    assert.equal(res.status, 204);
+    assert.equal(cspEvents(sidecar).length, 20);
+  } finally {
+    sidecar.stop();
+  }
+});
+
+test("CSP reports without a directive or blocked source are not logged", async () => {
+  const sidecar = await startSidecar();
+  try {
+    const res = await postCspReport(sidecar.base, [
+      { "csp-report": {} },
+      { type: "csp-violation", body: { blockedURL: 42, effectiveDirective: ["x"] } },
+    ], { contentType: "application/reports+json" });
+    assert.equal(res.status, 204);
+    assert.equal(cspEvents(sidecar).length, 0);
+  } finally {
+    sidecar.stop();
+  }
+});
+
+test("a blocked source that is neither a URL nor a CSP keyword is logged as other", async () => {
+  const sidecar = await startSidecar();
+  try {
+    const res = await postCspReport(sidecar.base, [
+      { "csp-report": { "effective-directive": "img-src", "blocked-uri": "ana@example.com?token=zzz" } },
+      { "csp-report": { "effective-directive": "script-src", "blocked-uri": "eval" } },
+      { "csp-report": { "effective-directive": "script-src", "blocked-uri": "javascript:alert(1)" } },
+    ], { contentType: "application/reports+json" });
+    assert.equal(res.status, 204);
+    assert.deepEqual(cspEvents(sidecar).map((event) => event.blocked), ["other", "eval", "javascript"]);
+    assert.doesNotMatch(sidecar.stderr(), /ana@example\.com|token=zzz/);
+  } finally {
+    sidecar.stop();
+  }
+});
