@@ -18,6 +18,11 @@
 #   DOKPLOY_URL             e.g. https://dokploy.example.com (no trailing slash)
 #   DOKPLOY_API_KEY         Dokploy API key (Settings -> Profile -> API/CLI)
 #   DOKPLOY_APPLICATION_ID  ID of the suba-tattoo application in Dokploy
+#
+# Also in that environment, only when the Dokploy panel is behind Cloudflare
+# Access (a service token allowed by a "Service Auth" policy):
+#   CF_ACCESS_CLIENT_ID      Service token Client ID (ends in .access)
+#   CF_ACCESS_CLIENT_SECRET  Service token Client Secret
 
 name: Build and deploy
 
@@ -114,6 +119,8 @@ jobs:
           DOKPLOY_URL: ${{ secrets.DOKPLOY_URL }}
           DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
           DOKPLOY_APPLICATION_ID: ${{ secrets.DOKPLOY_APPLICATION_ID }}
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
         run: |
           set -euo pipefail
           if [ -z "$DOKPLOY_URL" ] || [ -z "$DOKPLOY_API_KEY" ] || [ -z "$DOKPLOY_APPLICATION_ID" ]; then
@@ -121,10 +128,33 @@ jobs:
             exit 0
           fi
           payload=$(jq -n --arg id "$DOKPLOY_APPLICATION_ID" '{applicationId: $id}')
-          curl --fail-with-body --silent --show-error --max-time 60 \
+          access_headers=()
+          if [ -n "$CF_ACCESS_CLIENT_ID" ] && [ -n "$CF_ACCESS_CLIENT_SECRET" ]; then
+            access_headers=(
+              -H "CF-Access-Client-Id: $CF_ACCESS_CLIENT_ID"
+              -H "CF-Access-Client-Secret: $CF_ACCESS_CLIENT_SECRET"
+            )
+          fi
+          # Accept only 2xx. Cloudflare Access answers an unauthenticated call
+          # with a 302 to its login page, which `curl --fail` treats as success.
+          status=$(curl --silent --show-error --max-time 60 \
+            --output response.txt --write-out '%{http_code}' \
             -X POST "${DOKPLOY_URL%/}/api/application.deploy" \
             -H 'Content-Type: application/json' \
             -H "x-api-key: $DOKPLOY_API_KEY" \
-            --data "$payload"
-          echo
+            "${access_headers[@]}" \
+            --data "$payload")
+          case "$status" in
+            2??) ;;
+            3??)
+              echo "::error::Deploy NOT requested: HTTP $status redirect, probably the Cloudflare Access login. Check the CF_ACCESS_* secrets, the token expiry and its Service Auth policy."
+              exit 1
+              ;;
+            *)
+              head -c 2000 response.txt || true
+              echo
+              echo "::error::Deploy NOT requested: Dokploy or Cloudflare answered HTTP $status."
+              exit 1
+              ;;
+          esac
           echo "Deploy requested for ${IMAGE}:main (sha-${GITHUB_SHA})."

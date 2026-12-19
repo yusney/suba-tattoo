@@ -251,6 +251,14 @@ Flujo: push a `main` (incluido cada **Publicar** del CMS) → Actions construye 
 
 **Ojo con Cloudflare**: los runners de GitHub tienen que poder llegar a `DOKPLOY_URL`. Si el panel está detrás de Cloudflare con WAF/Bot Fight Mode, puede devolver 403/challenge al runner; en ese caso, agregar una regla que permita `/api/application.deploy` con el header `x-api-key`.
 
+**Si el panel está detrás de Cloudflare Access**, el runner necesita un *service token* para pasar:
+
+1. Zero Trust → Controles de Access → Credenciales de servicio → crear un service token. El Client Secret se muestra una sola vez; si se pierde, usar `···` → *Rotate secret*.
+2. En la aplicación de Access del panel, agregar una política con acción **Service Auth** que incluya ese token.
+3. Guardar `CF_ACCESS_CLIENT_ID` y `CF_ACCESS_CLIENT_SECRET` en el environment `production`.
+
+El token vence en la fecha elegida al crearlo. Si vence o la política falta, el job **Trigger Dokploy deploy** falla con `HTTP 302` o `HTTP 403`, y el sitio sigue con la versión anterior.
+
 **Rollback**: en Dokploy, cambiar la imagen a `ghcr.io/yusney/suba-tattoo:sha-<commit-anterior>` y desplegar.
 
 ## Paso 6 — Verificar
