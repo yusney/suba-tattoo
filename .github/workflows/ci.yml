@@ -47,6 +47,9 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Test OAuth and contact sidecar
+        run: pnpm test
+
       - name: Build
         env:
           # The build only needs a valid https origin; the real value is

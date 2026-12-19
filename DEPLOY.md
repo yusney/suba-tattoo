@@ -355,7 +355,8 @@ Uptime Kuma (open source) en otro container, o similar. Apuntarlo a `https://tu-
 
 **El Login no completa el OAuth:**
 - Verificar que `OAUTH_CLIENT_ID` y `OAUTH_CLIENT_SECRET` estén presentes en las variables de entorno del container en Dokploy
-- Verificar que `curl -sI https://<host>/auth` redirija a `github.com`
+- Verificar que `curl -sI https://<host>/auth` redirija a `github.com`. Si responde `429`, esa IP inició más de 20 logins en un minuto (evento `oauth_auth_rate_limited` en los logs): esperar un minuto.
+- Si en los logs aparece `oauth_github_unreachable`, GitHub no respondió dentro de los 10 s del timeout. Es un fallo transitorio: reintentar el login.
 - Verificar que la `Authorization callback URL` en GitHub OAuth App sea EXACTAMENTE `https://<host>/admin/callback` (sin trailing slash, con https)
 - Verificar que `PUBLIC_SITE_URL` (variable del repo en GitHub, usada en el build) coincida con el dominio real: el `/admin/config.yml` servido se genera con ese origin en `base_url` (`auth_endpoint: auth`), así que un build con el valor viejo deja el login apuntando al dominio equivocado
 
@@ -370,4 +371,4 @@ Uptime Kuma (open source) en otro container, o similar. Apuntarlo a `https://tu-
 **Los formularios devuelven "El servidor no está disponible ahora":**
 - El frontend muestra ese mensaje cuando `POST /api/contact` responde `503`. Verificar que `RESEND_API_KEY`, `CONTACT_TO_EMAIL` y `CONTACT_FROM_EMAIL` estén en el tab Environment del service en Dokploy.
 - Si las variables están bien pero Resend rechaza el envío (`502 email_send_failed` en logs), verificar que el dominio en `CONTACT_FROM_EMAIL` esté verificado en el dashboard de Resend. Resend rechaza con `403`/`422` cualquier envío desde un dominio no verificado.
-- Verificar logs del container: `Dokploy UI → service → Logs` y buscar líneas con `event: "contact_send_failed"` — el campo `upstreamStatus` indica el código HTTP exacto de Resend.
+- Verificar logs del container: `Dokploy UI → service → Logs` y buscar líneas con `event: "contact_send_failed"` — el campo `upstreamStatus` indica el código HTTP exacto de Resend y `upstreamError` el tipo de error (por ejemplo `validation_error`). El mensaje completo de Resend no se loguea porque puede incluir datos del visitante; para verlo, revisá los logs en el dashboard de Resend. Si en lugar de eso aparece `errorType: "TimeoutError"`, Resend no respondió dentro de los 10 s del timeout.

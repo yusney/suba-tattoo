@@ -13,6 +13,7 @@
     "astro": "astro",
     "cms-dev": "npx decap-server",
     "sidecar": "node --env-file-if-exists=.env oauth/decap-oauth.mjs",
+    "test": "node --test \"oauth/test/*.test.mjs\"",
     "icons:font": "node scripts/update-icon-font.mjs"
   },
   "dependencies": {
