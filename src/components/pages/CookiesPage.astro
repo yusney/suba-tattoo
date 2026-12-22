@@ -28,22 +28,13 @@ const tableLabels = {
   duration: t("cookies.table_col_duration"),
 };
 
-const tableRows = [
-  {
-    type: t("cookies.row_necessary_type"),
-    name: t("cookies.row_necessary_name"),
-    provider: t("cookies.row_necessary_provider"),
-    purpose: t("cookies.row_necessary_purpose"),
-    duration: t("cookies.row_necessary_duration"),
-  },
-  {
-    type: t("cookies.row_preferences_type"),
-    name: t("cookies.row_preferences_name"),
-    provider: t("cookies.row_preferences_provider"),
-    purpose: t("cookies.row_preferences_purpose"),
-    duration: t("cookies.row_preferences_duration"),
-  },
-];
+const tableRows = ["necessary", "consent", "turnstile"].map((row) => ({
+  type: t(`cookies.row_${row}_type`),
+  name: t(`cookies.row_${row}_name`),
+  provider: t(`cookies.row_${row}_provider`),
+  purpose: t(`cookies.row_${row}_purpose`),
+  duration: t(`cookies.row_${row}_duration`),
+}));
 
 // Section 2 is special: the body is followed by the table
 const introSections = [
