@@ -137,6 +137,26 @@ En staging el dominio temporal es `tu-dominio.com`; mientras ese dominio no est�
 - [ ] Sin las variables configuradas: el mismo curl devuelve `503 {"error":"email_not_configured"}` y el log del container muestra el warning de startup
 - [ ] El campo honeypot `website` (o `sitio_web` en reserva) con valor no-vacío devuelve `200 {"ok":true}` **sin** enviar email
 
+### Casilla que recibe los formularios (producción)
+
+`CONTACT_TO_EMAIL` recibe datos personales de clientes (nombre, contacto, descripción del proyecto). La casilla debe pertenecer a un servicio que firme un contrato de encargo del tratamiento. Una cuenta personal de Gmail no lo ofrece; Google Workspace sí (Cloud Data Processing Addendum). Reenviar una dirección del dominio a un Gmail personal no resuelve el problema: los datos terminan en la misma cuenta.
+
+Cambio de casilla, en este orden:
+
+1. Contratar Google Workspace para `subatattoo.es` y crear la casilla del estudio (ej. `hola@subatattoo.es`).
+2. En la consola de administración de Workspace, aceptar el Cloud Data Processing Addendum (sección de cumplimiento legal de la cuenta).
+3. En Cloudflare DNS, agregar los registros que indique el asistente de Workspace, todos en modo **DNS only**:
+   - TXT de verificación del dominio.
+   - MX en la raíz del dominio. Hoy la raíz no tiene MX, así que no hay nada que reemplazar.
+   - SPF en la raíz (`v=spf1 include:_spf.google.com ~all`). La raíz no tiene SPF hoy; si más adelante aparece otro, combinar ambos en un solo registro.
+   - DKIM de Google (`google._domainkey`), generado desde la consola.
+   - No tocar los registros de Resend (subdominio `send.` y su DKIM): siguen siendo los del envío.
+4. Enviar un correo de prueba desde fuera hacia la casilla nueva y confirmar que llega.
+5. En Dokploy → Environment, cambiar `CONTACT_TO_EMAIL` por la casilla nueva y redesplegar.
+6. Enviar el formulario de contacto desde el sitio y confirmar que el mensaje llega a la casilla nueva.
+7. Mergear el PR que actualiza la sección 6 de la política de privacidad, actualizando antes la fecha de "Última actualización" en los tres idiomas.
+8. Revisar los mensajes de clientes que quedaron en la cuenta personal: pasar a la casilla nueva los que haga falta conservar y borrar el resto.
+
 ## Paso 4c — Configurar anti-bot (Cloudflare Turnstile)
 
 Los formularios de contacto (`/`) y reserva (`/reserva`) están protegidos con [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/), un CAPTCHA invisible que corre challenges en background (proof-of-work, browser probing) sin interrumpir al usuario real. Solo muestra un checkbox si el visitante parece sospechoso. Es gratis, GDPR-friendly y no manda tráfico a Google.
